@@ -320,6 +320,8 @@ El frontend puede desplegarse como Static Site o como Web Service Docker.
 - Variable: `VITE_API_URL=https://talentmatch-api.onrender.com`.
 - Ruta SPA `/opportunities`: verificada con respuesta HTTP 200.
 - Backend: `https://talentmatch-api.onrender.com/api/health` continúa activo.
+- Proxy API: `/api/health` respondió correctamente desde Vercel.
+- `/api/opportunities` aún devuelve `Route not found` desde el backend público actual.
 
 El origen Vercel quedó agregado al CORS del código y a `render.yaml`.
 Si el backend no lo aplica automáticamente, debe redeplegarse desde el dashboard
@@ -403,6 +405,7 @@ Estado verificado:
 7. Rotar la contraseña de Neon si todavía no se hizo.
 8. Confirmar el redeploy del backend para aplicar CORS en el origen Vercel.
 9. Probar registro, login, convocatoria y postulación sobre las URLs públicas.
+10. El endpoint público `/api/opportunities` debe estar disponible antes de probar el listado.
 
 ## 12. Comandos de sincronización Git
 
