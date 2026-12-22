@@ -76,7 +76,7 @@ La cuenta administrador se crea al iniciar la API si no existe.
 En Render configura:
 
 - `DATABASE_URL`: la cadena pooled completa de Neon.
-- `CORS_ORIGINS`: la URL pública de GitHub Pages.
+- `CORS_ORIGINS`: la URL pública del frontend desplegado en Render.
 - `JWT_SECRET`: una clave aleatoria larga.
 - `ADMIN_PASSWORD`: una contraseña nueva.
 

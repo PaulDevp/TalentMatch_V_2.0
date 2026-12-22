@@ -21,8 +21,9 @@ con:
 - URL web: `https://github.com/PaulDevp/TalentMatch_V_2.0`.
 - Rama principal: `main`.
 - Visibilidad actual: pública.
-- Último commit conocido: `e21a920`.
+- Último commit conocido: `06e1914`.
 - Estado de Git local: sincronizado con `origin/main`.
+- GitHub se usa únicamente como repositorio. GitHub Pages no se utilizará.
 
 Los cambios realizados se desplazan mediante Git:
 
@@ -33,8 +34,8 @@ cd "C:\xampp\htdocs\TalentMatch 2.0"
 & "C:\Program Files\Git\cmd\git.exe" push origin main
 ```
 
-GitHub debe ser la fuente de nuevos cambios. Cada push a `main` puede activar el workflow
-incluido en `.github/workflows/deploy-pages.yml`.
+GitHub debe ser la fuente de nuevos cambios. El despliegue del frontend se realizará
+directamente desde Render.
 
 ## 3. Archivos importantes publicados
 
@@ -224,12 +225,12 @@ main -> origin/main
 Commit conocido:
 
 ```text
-e21a920 Configure Render Docker deployment
+06e19147228e7c27373cd43db2efdb141ea853bc
+Document Neon and Render deployment status
 ```
 
 El repositorio incluye:
 
-- Workflow de GitHub Actions para Pages.
 - Dockerfile de frontend.
 - Dockerfile de backend.
 - Blueprint de Render.
@@ -362,17 +363,17 @@ Pruebas backend: 9 casos aprobados.
 
 ## 11. Estado pendiente
 
-Falta completar:
+Estado verificado:
 
-1. Rotar la contraseña de Neon.
-2. Configurar `DATABASE_URL` nuevo en Render.
-3. Añadir `JWT_SECRET` y `ADMIN_PASSWORD` nuevos.
-4. Desplegar el backend.
-5. Obtener la URL pública del backend.
-6. Desplegar el frontend.
-7. Configurar `VITE_API_URL`.
-8. Configurar `CORS_ORIGINS`.
-9. Probar registro, login, verificación, convocatoria y postulación públicamente.
+1. GitHub es el único repositorio; GitHub Pages no se utilizará.
+2. La conexión y las migraciones de Neon fueron verificadas.
+3. El backend está activo en Render y responde en `/api/health`.
+4. Los 9 casos de prueba backend pasan localmente.
+5. Falta desplegar el frontend en Render.
+6. Rotar la contraseña de Neon si todavía no se hizo.
+7. Configurar `VITE_API_URL` en el frontend.
+8. Configurar `CORS_ORIGINS` en el backend con la URL pública del frontend.
+9. Probar registro, login, convocatoria y postulación sobre las URLs públicas.
 
 ## 12. Comandos de sincronización Git
 
