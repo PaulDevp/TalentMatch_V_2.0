@@ -309,6 +309,22 @@ autorice esa verificación.
 
 El frontend puede desplegarse como Static Site o como Web Service Docker.
 
+## 8.3. Frontend desplegado en Vercel
+
+- URL pública: `https://talent-match-v-2-0.vercel.app`.
+- Plataforma: Vercel Hobby.
+- Repositorio: `PaulDevp/TalentMatch_V_2.0`.
+- Rama: `main`.
+- Root Directory: `frontend`.
+- Build Preset: Vite.
+- Variable: `VITE_API_URL=https://talentmatch-api.onrender.com`.
+- Ruta SPA `/opportunities`: verificada con respuesta HTTP 200.
+- Backend: `https://talentmatch-api.onrender.com/api/health` continúa activo.
+
+El origen Vercel quedó agregado al CORS del código y a `render.yaml`.
+Si el backend no lo aplica automáticamente, debe redeplegarse desde el dashboard
+de Render o mediante su Deploy Hook.
+
 La opción recomendada en este proyecto es Static Site:
 
 - Root Directory: `frontend`.
@@ -381,11 +397,11 @@ Estado verificado:
 1. GitHub es el único repositorio; GitHub Pages no se utilizará.
 2. La conexión y las migraciones de Neon fueron verificadas.
 3. El backend está activo en Render y responde en `/api/health`.
-4. Los 9 casos de prueba backend pasan localmente.
-5. Falta desplegar el frontend en Render.
-6. Rotar la contraseña de Neon si todavía no se hizo.
-7. Configurar `VITE_API_URL` en el frontend.
-8. Configurar `CORS_ORIGINS` en el backend con la URL pública del frontend.
+4. El frontend está desplegado gratuitamente en Vercel.
+5. Las rutas SPA, incluida `/opportunities`, responden correctamente.
+6. Los 9 casos de prueba backend pasan localmente.
+7. Rotar la contraseña de Neon si todavía no se hizo.
+8. Confirmar el redeploy del backend para aplicar CORS en el origen Vercel.
 9. Probar registro, login, convocatoria y postulación sobre las URLs públicas.
 
 ## 12. Comandos de sincronización Git
