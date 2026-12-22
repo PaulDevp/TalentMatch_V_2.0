@@ -1,0 +1,12 @@
+backend/.env
+backend/talentmatch.db
+backend/__pycache__/
+**/__pycache__/
+backend/.pytest_cache/
+**/.pytest_cache/
+backend/storage/
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+*.log
+*.py[cod]
