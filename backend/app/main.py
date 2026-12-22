@@ -32,7 +32,9 @@ from .optimization import optimize_assignments
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="TalentMatch API", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=[x.strip() for x in settings.cors_origins.split(",")],
+cors_origins = {x.strip() for x in settings.cors_origins.split(",") if x.strip()}
+cors_origins.add("https://talent-match-v-2-0.vercel.app")
+app.add_middleware(CORSMiddleware, allow_origins=sorted(cors_origins),
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
