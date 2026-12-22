@@ -294,6 +294,19 @@ uvicorn app.main:app --host 0.0.0.0 --port $PORT
 
 ### 8.2. Configuración pendiente del frontend
 
+Intento de despliegue realizado: se configuró la creación del Static Site en Render con:
+
+- Repositorio: `PaulDevp/TalentMatch_V_2.0`.
+- Rama: `main`.
+- Root Directory: `frontend`.
+- Build Command: `npm ci && npm run build`.
+- Publish Directory: `dist`.
+- Variable: `VITE_API_URL=https://talentmatch-api.onrender.com`.
+
+Render bloqueó la creación para solicitar verificación de identidad mediante tarjeta.
+No se ingresaron datos de pago. El frontend permanece pendiente hasta que el usuario
+autorice esa verificación.
+
 El frontend puede desplegarse como Static Site o como Web Service Docker.
 
 La opción recomendada en este proyecto es Static Site:
