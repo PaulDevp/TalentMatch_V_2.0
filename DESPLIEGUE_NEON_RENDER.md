@@ -327,6 +327,27 @@ El origen Vercel quedó agregado al CORS del código y a `render.yaml`.
 Si el backend no lo aplica automáticamente, debe redeplegarse desde el dashboard
 de Render o mediante su Deploy Hook.
 
+## 8.4. Diagnóstico del error `/api/opportunities`
+
+La ruta no falla dentro del frontend ni dentro de Vercel: el hostname público
+`talentmatch-api.onrender.com` está sirviendo otro servicio.
+
+Evidencia comprobada:
+
+- `/` responde `404 Route not found`.
+- `/docs` responde `404 Route not found`.
+- `/openapi.json` responde `404 Route not found`.
+- `/api/opportunities` responde `404 Route not found`.
+- `/api/health` devuelve una envoltura Express, no la respuesta FastAPI del proyecto.
+- Los encabezados muestran `x-powered-by: Express`, mientras este backend usa FastAPI.
+- El workspace actual de Render no muestra servicios activos.
+
+La ruta `/api/health` no puede usarse como prueba suficiente porque el servicio
+equivocado la implementa como una respuesta diferente.
+
+Se intentó crear `talentmatch-api-v2` con Docker, plan Free, Neon y CORS de Vercel,
+pero Render volvió a solicitar verificación mediante tarjeta antes de desplegarlo.
+
 La opción recomendada en este proyecto es Static Site:
 
 - Root Directory: `frontend`.
@@ -406,6 +427,8 @@ Estado verificado:
 8. Confirmar el redeploy del backend para aplicar CORS en el origen Vercel.
 9. Probar registro, login, convocatoria y postulación sobre las URLs públicas.
 10. El endpoint público `/api/opportunities` debe estar disponible antes de probar el listado.
+11. Crear o seleccionar en Render el servicio FastAPI correcto, o reemplazar el hostname
+    del proxy Vercel por el nuevo backend.
 
 ## 12. Comandos de sincronización Git
 
