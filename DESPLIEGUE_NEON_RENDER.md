@@ -348,6 +348,22 @@ equivocado la implementa como una respuesta diferente.
 Se intentó crear `talentmatch-api-v2` con Docker, plan Free, Neon y CORS de Vercel,
 pero Render volvió a solicitar verificación mediante tarjeta antes de desplegarlo.
 
+## 8.5. Backend alternativo desplegado en Vercel
+
+- Backend público: `https://talentmatch-api-v2.vercel.app`.
+- Frontend público: `https://talent-match-v-2-0.vercel.app`.
+- Framework: FastAPI detectado por Vercel.
+- Entrypoint: `backend/app/main.py`.
+- El backend usa la base Neon mediante `DATABASE_URL`.
+- `/api/health` respondió HTTP 200.
+- `/openapi.json` contiene las rutas reales de TalentMatch.
+- `/api/opportunities` respondió HTTP 200.
+- El proxy del frontend a `/api/opportunities` respondió HTTP 200.
+- `/opportunities` del frontend respondió HTTP 200.
+- Se eliminó la configuración personalizada de Vercel que interfería con el framework
+  FastAPI nativo.
+- Neon fue rotado y la contraseña antigua quedó invalidada.
+
 La opción recomendada en este proyecto es Static Site:
 
 - Root Directory: `frontend`.
@@ -370,7 +386,7 @@ Después de crear el frontend:
 ### Administrador local anterior
 
 - Email: `admin@talentmatch.local`.
-- Password anterior usado durante pruebas: debe considerarse expuesto y reemplazarse.
+- Password anterior usado durante pruebas: reemplazado por variables secretas nuevas.
 
 ### Neon
 
@@ -378,7 +394,7 @@ Después de crear el frontend:
 - Base: `neondb`.
 - Host: `ep-lively-credit-bjd2t5mp-pooler.c-3.eu-west-2.aws.neon.tech`.
 - Puerto: SSL requerido.
-- La contraseña anterior fue expuesta en el chat y debe rotarse.
+- La contraseña anterior fue expuesta y rotada. La contraseña activa solo existe en secretos.
 
 ### GitHub
 
