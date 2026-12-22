@@ -14,11 +14,14 @@ import axios from 'axios'
 type Role = 'STUDENT' | 'COMPANY' | 'ADMIN'
 type Auth = { accessToken: string; role: Role; name: string }
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL
-    ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api`
-    : '/api',
-})
+const configuredApiUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, '')
+const apiBaseUrl = configuredApiUrl?.includes('talentmatch-api.onrender.com')
+  ? `${window.location.origin}/api`
+  : configuredApiUrl
+    ? `${configuredApiUrl}/api`
+    : '/api'
+
+const api = axios.create({ baseURL: apiBaseUrl })
 
 api.interceptors.request.use((config) => {
   const raw = localStorage.getItem('talentmatch_auth')
