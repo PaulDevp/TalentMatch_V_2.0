@@ -845,11 +845,18 @@ function ModulePage({ auth }: { auth: Auth }) {
             {message && <div className="form-message" role="status">{message}</div>}
             {adminUsersQuery.isLoading ? <div className="empty-state compact"><h3>Cargando usuarios...</h3></div>
               : adminUsersQuery.isError ? <div className="empty-state compact" role="alert"><h3>No se pudieron cargar los usuarios</h3><button className="button secondary" onClick={() => adminUsersQuery.refetch()}>Reintentar</button></div>
-                : filteredAdminUsers.length ? <div className="module-list">{filteredAdminUsers.map((item: any) => (
-                  <article key={`${item.id}-${item.full_name}-${item.email}-${item.role}-${item.is_active}`}>
-                    <strong>{item.full_name}</strong>
-                    <p>{item.email}</p>
-                    <span>{item.role} · {item.is_active ? 'ACTIVO' : 'SUSPENDIDO'} · {item.email_verified ? 'Correo verificado' : 'Correo pendiente'}</span>
+                : filteredAdminUsers.length ? <div className="module-list admin-user-list">{filteredAdminUsers.map((item: any) => (
+                  <details className="admin-user" key={`${item.id}-${item.full_name}-${item.email}-${item.role}-${item.is_active}`}>
+                    <summary>
+                      <div className="admin-user-summary">
+                        <strong>{item.full_name}</strong>
+                        <span>{item.email}</span>
+                      </div>
+                      <div className="admin-user-meta">
+                        <span>{item.role} · {item.is_active ? 'ACTIVO' : 'SUSPENDIDO'}</span>
+                        <span className="admin-user-edit-label">Editar</span>
+                      </div>
+                    </summary>
                     <form className="module-form user-edit-form" onSubmit={event => updateAdminUser(item.id, event)}>
                       <label>Nombre completo<input name="full_name" defaultValue={item.full_name} required maxLength={255} /></label>
                       <label>Correo electrónico<input name="email" type="email" defaultValue={item.email} required maxLength={255} /></label>
@@ -858,7 +865,7 @@ function ModulePage({ auth }: { auth: Auth }) {
                       <label>Motivo del cambio<textarea name="reason" required maxLength={500} /></label>
                       <button className="button primary" type="submit">Guardar cambios</button>
                     </form>
-                  </article>
+                  </details>
                 ))}</div> : <div className="empty-state compact"><Users /><h3>No hay usuarios que coincidan</h3></div>}
           </>}
           {path === '/admin/moderation' && <div className="empty-state compact"><FileText /><h3>Moderación de contenido</h3><p>Las convocatorias reportadas se gestionan mediante reportes y acciones auditadas.</p></div>}
