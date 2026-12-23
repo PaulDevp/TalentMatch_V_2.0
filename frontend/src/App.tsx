@@ -312,6 +312,9 @@ function ModulePage({ auth }: { auth: Auth }) {
   const path = window.location.pathname
   const headers = { Authorization: `Bearer ${auth?.accessToken}` }
   const [message, setMessage] = useState('')
+  const [adminUserSearch, setAdminUserSearch] = useState('')
+  const [adminUserRole, setAdminUserRole] = useState('ALL')
+  const [adminUserStatus, setAdminUserStatus] = useState('ALL')
   const profileQuery = useQuery({
     queryKey: ['profile', path],
     enabled: path === '/profile',
@@ -375,13 +378,19 @@ function ModulePage({ auth }: { auth: Auth }) {
   })
   const adminUsersQuery = useQuery({
     queryKey: ['admin-users', path],
-    enabled: path === '/admin/students',
-    queryFn: async () => (await api.get('/admin/users?role=STUDENT', { headers })).data,
+    enabled: path === '/admin/users' || path === '/admin/students',
+    queryFn: async () => (await api.get('/admin/users', { headers })).data,
   })
   const adminSettingsQuery = useQuery({
     queryKey: ['admin-settings', path],
     enabled: path === '/admin/configuration',
     queryFn: async () => (await api.get('/admin/settings', { headers })).data,
+  })
+  const filteredAdminUsers = (adminUsersQuery.data || []).filter((item: any) => {
+    const search = adminUserSearch.trim().toLowerCase()
+    return (!search || item.full_name.toLowerCase().includes(search) || item.email.toLowerCase().includes(search))
+      && (adminUserRole === 'ALL' || item.role === adminUserRole)
+      && (adminUserStatus === 'ALL' || (adminUserStatus === 'ACTIVE') === item.is_active)
   })
   const proposalsQuery = useQuery({
     queryKey: ['proposals', path],
@@ -483,18 +492,21 @@ function ModulePage({ auth }: { auth: Auth }) {
     }
   }
 
-  async function updateStudentAccount(userId: number, isActive: boolean) {
-    const reason = window.prompt(isActive ? 'Motivo de reactivación:' : 'Motivo de suspensión:')
-    if (!reason?.trim()) return
+  async function updateAdminUser(userId: number, event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
     try {
       await api.patch(`/admin/users/${userId}/account`, {
-        is_active: isActive,
-        reason: reason.trim(),
+        email: data.get('email'),
+        full_name: data.get('full_name'),
+        role: data.get('role'),
+        is_active: data.get('is_active') === 'true',
+        reason: data.get('reason'),
       }, { headers })
       adminUsersQuery.refetch()
-      setMessage(isActive ? 'Cuenta reactivada' : 'Cuenta suspendida')
+      setMessage('Usuario actualizado')
     } catch (error: any) {
-      setMessage(error?.response?.data?.detail || 'No fue posible actualizar la cuenta')
+      setMessage(error?.response?.data?.detail || 'No fue posible actualizar el usuario')
     }
   }
 
@@ -688,7 +700,8 @@ function ModulePage({ auth }: { auth: Auth }) {
     '/company': 'Mi empresa',
     '/talent': 'Descubrir talento',
     '/admin/companies': 'Verificación de empresas',
-    '/admin/students': 'Supervisión de estudiantes',
+    '/admin/users': 'Gestión de usuarios',
+    '/admin/students': 'Gestión de usuarios',
     '/admin/moderation': 'Moderación',
     '/admin/reports': 'Reportes administrativos',
     '/admin/audit': 'Auditoría del sistema',
@@ -822,9 +835,32 @@ function ModulePage({ auth }: { auth: Auth }) {
           {path === '/admin/reports' && <><div className="export-actions"><button className="button primary" onClick={() => downloadExport('/admin/reports/export/xlsx', 'reporte-administrativo.xlsx')}>Exportar Excel</button></div><div className="module-list">{adminReportsQuery.data?.length ? adminReportsQuery.data.map((item: any) => (
             <article key={item.id}><strong>{item.category} · {item.status}</strong><p>{item.description}</p><span>{item.target_type} #{item.target_id}</span></article>
           )) : <div className="empty-state compact"><BarChart3 /><h3>No hay reportes pendientes</h3></div>}</div></>}
-          {path === '/admin/students' && <div className="module-list">{adminUsersQuery.data?.length ? adminUsersQuery.data.map((item: any) => (
-            <article key={item.id}><strong>{item.full_name}</strong><p>{item.email}</p><span>{item.is_active ? 'ACTIVA' : 'SUSPENDIDA'} · {item.email_verified ? 'Correo verificado' : 'Correo pendiente'}</span><div className="row-actions"><button className="button secondary" onClick={() => updateStudentAccount(item.id, item.is_active ? false : true)}>{item.is_active ? 'Suspender cuenta' : 'Reactivar cuenta'}</button></div></article>
-          )) : <div className="empty-state compact"><Users /><h3>No hay estudiantes registrados</h3></div>}</div>}
+          {(path === '/admin/users' || path === '/admin/students') && <>
+            <p className="form-message">Puedes editar nombre, correo, rol y estado. Desactivar conserva los datos; no es un borrado permanente. Los cambios de rol o estado requieren un motivo.</p>
+            <div className="user-filters">
+              <label>Buscar por nombre o correo<input value={adminUserSearch} onChange={event => setAdminUserSearch(event.target.value)} /></label>
+              <label>Rol<select value={adminUserRole} onChange={event => setAdminUserRole(event.target.value)}><option value="ALL">Todos</option><option value="STUDENT">Estudiante</option><option value="COMPANY">Empresa</option><option value="ADMIN">Administrador</option></select></label>
+              <label>Estado<select value={adminUserStatus} onChange={event => setAdminUserStatus(event.target.value)}><option value="ALL">Todos</option><option value="ACTIVE">Activo</option><option value="SUSPENDED">Suspendido</option></select></label>
+            </div>
+            {message && <div className="form-message" role="status">{message}</div>}
+            {adminUsersQuery.isLoading ? <div className="empty-state compact"><h3>Cargando usuarios...</h3></div>
+              : adminUsersQuery.isError ? <div className="empty-state compact" role="alert"><h3>No se pudieron cargar los usuarios</h3><button className="button secondary" onClick={() => adminUsersQuery.refetch()}>Reintentar</button></div>
+                : filteredAdminUsers.length ? <div className="module-list">{filteredAdminUsers.map((item: any) => (
+                  <article key={`${item.id}-${item.full_name}-${item.email}-${item.role}-${item.is_active}`}>
+                    <strong>{item.full_name}</strong>
+                    <p>{item.email}</p>
+                    <span>{item.role} · {item.is_active ? 'ACTIVO' : 'SUSPENDIDO'} · {item.email_verified ? 'Correo verificado' : 'Correo pendiente'}</span>
+                    <form className="module-form user-edit-form" onSubmit={event => updateAdminUser(item.id, event)}>
+                      <label>Nombre completo<input name="full_name" defaultValue={item.full_name} required maxLength={255} /></label>
+                      <label>Correo electrónico<input name="email" type="email" defaultValue={item.email} required maxLength={255} /></label>
+                      <label>Rol<select name="role" defaultValue={item.role}><option value="STUDENT">Estudiante</option><option value="COMPANY">Empresa</option><option value="ADMIN">Administrador</option></select></label>
+                      <label>Estado<select name="is_active" defaultValue={String(item.is_active)}><option value="true">Activo</option><option value="false">Suspendido</option></select></label>
+                      <label>Motivo del cambio<textarea name="reason" required maxLength={500} /></label>
+                      <button className="button primary" type="submit">Guardar cambios</button>
+                    </form>
+                  </article>
+                ))}</div> : <div className="empty-state compact"><Users /><h3>No hay usuarios que coincidan</h3></div>}
+          </>}
           {path === '/admin/moderation' && <div className="empty-state compact"><FileText /><h3>Moderación de contenido</h3><p>Las convocatorias reportadas se gestionan mediante reportes y acciones auditadas.</p></div>}
           {path === '/admin/audit' && <div className="module-list">{adminAuditQuery.data?.length ? adminAuditQuery.data.map((item: any) => (
             <article key={item.id}><strong>{item.action} · {item.resource}</strong><p>{item.details || 'Sin detalles adicionales'}</p><span>{item.resource_id || '—'} · {new Date(item.created_at).toLocaleString()}</span></article>
@@ -875,7 +911,7 @@ export default function App() {
           ['/certifications', ['STUDENT']], ['/languages', ['STUDENT']], ['/applications', ['STUDENT', 'COMPANY']],
           ['/invitations', ['STUDENT']], ['/proposals', ['STUDENT']], ['/messages', ['STUDENT', 'COMPANY']],
           ['/agenda', ['STUDENT', 'COMPANY']], ['/company', ['COMPANY']], ['/talent', ['COMPANY']],
-          ['/admin/companies', ['ADMIN']], ['/admin/students', ['ADMIN']],
+          ['/admin/companies', ['ADMIN']], ['/admin/users', ['ADMIN']], ['/admin/students', ['ADMIN']],
           ['/admin/moderation', ['ADMIN']], ['/admin/reports', ['ADMIN']],
           ['/admin/audit', ['ADMIN']], ['/admin/system', ['ADMIN']], ['/admin/configuration', ['ADMIN']],
         ].map(([path, roles]) => (

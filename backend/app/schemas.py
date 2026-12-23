@@ -129,3 +129,11 @@ class PasswordResetRequest(BaseModel):
 class PasswordResetComplete(BaseModel):
     token: str = Field(min_length=32)
     new_password: str = Field(min_length=10)
+
+
+class AdminUserUpdate(BaseModel):
+    email: str | None = Field(default=None, min_length=3, max_length=255)
+    full_name: str | None = Field(default=None, min_length=1, max_length=255)
+    role: str | None = Field(default=None, pattern="^(STUDENT|COMPANY|ADMIN)$")
+    is_active: bool | None = None
+    reason: str | None = Field(default=None, max_length=500)

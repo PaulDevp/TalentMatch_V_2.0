@@ -129,7 +129,7 @@ export function CompanyLayout({ auth, onLogout, children }: { auth: Auth; onLogo
 export function AdminLayout({ auth, onLogout, children }: { auth: Auth; onLogout: () => void; children: ReactNode }) {
   const nav: Array<[string, string, any]> = [
     ['Supervisión', '/dashboard', ShieldCheck], ['Empresas', '/admin/companies', Building2], ['Documentos', '/documents', FileText],
-    ['Estudiantes', '/admin/students', Users], ['Verificaciones', '/admin/companies', CheckCircle2],
+    ['Usuarios', '/admin/users', Users], ['Verificaciones', '/admin/companies', CheckCircle2],
     ['Reportes', '/admin/reports', AlertTriangle], ['Configuración', '/admin/configuration', Activity], ['Moderación', '/admin/moderation', Activity],
     ['Auditoría', '/admin/audit', FileText], ['Estado del sistema', '/admin/system', Server],
   ]

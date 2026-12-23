@@ -49,12 +49,26 @@ VITE_API_URL=https://talentmatch-api.onrender.com
 
 ## 4. Credenciales
 
-Render puede generar:
+En Vercel, configura las variables privadas del backend:
 
 - `JWT_SECRET`
 - `ADMIN_PASSWORD`
 
-El correo administrador se configura como `admin@talentmatch.local`.
+El correo administrador se configura como `ADMIN_EMAIL` (por defecto, `admin@talentmatch.local`). `ADMIN_PASSWORD` crea la cuenta inicial; no restablece la contraseña si la cuenta ya existe.
+
+Para restablecer la contraseña de una cuenta administradora existente sin publicarla en el chat ni en Git:
+
+1. Asegúrate de que `backend/.env` tenga el `DATABASE_URL` de Neon y el `ADMIN_EMAIL` correcto.
+2. Desde PowerShell ejecuta:
+
+   ```powershell
+   cd backend
+   python -m app.reset_admin_password
+   ```
+
+3. Escribe y confirma la nueva contraseña cuando se solicite. El comando actualiza la cuenta ADMIN existente y revoca sus tokens de actualización; los tokens de acceso ya emitidos pueden seguir vigentes hasta 30 minutos. No requiere desplegar otra versión.
+
+El comando rechaza SQLite para evitar cambiar por error una base local en vez de Neon. No compartas ni guardes la nueva contraseña en el repositorio.
 
 ## 5. Construcción local
 

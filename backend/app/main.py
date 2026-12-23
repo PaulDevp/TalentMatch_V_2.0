@@ -25,6 +25,7 @@ from .schemas import (
     ApplicationCreate, ApplicationResponse, RefreshRequest, InvitationCreate,
     ProposalCreate, ApplicationStatusUpdate, VerificationUpdate, ReportCreate,
     ReportResolution, ConversationMessageCreate, PasswordResetRequest, PasswordResetComplete,
+    AdminUserUpdate,
 )
 from .security import hash_password, verify_password, create_access_token, create_refresh_token, get_current_user, require_role
 from .compatibility import calculate_compatibility
@@ -158,6 +159,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == payload.email.lower()))
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(401, "Correo o contraseña incorrectos")
+    if not user.is_active:
+        raise HTTPException(401, "Usuario inactivo")
     access = create_access_token(user)
     refresh = create_refresh_token(user)
     store_refresh_token(db, user, refresh)
@@ -889,26 +892,110 @@ def admin_users(status: str | None = None, role: str | None = None,
 
 
 @app.patch("/api/admin/users/{user_id}/account")
-def update_account_status(user_id: int, payload: dict,
+def update_account_status(user_id: int, payload: AdminUserUpdate,
                           user: User = Depends(require_role("ADMIN")), db: Session = Depends(get_db)):
     target = db.get(User, user_id)
     if not target:
         raise HTTPException(404, "Usuario no encontrado")
-    if target.role == "ADMIN":
-        raise HTTPException(403, "No puedes suspender una cuenta administrativa")
-    is_active = bool(payload.get("is_active"))
-    reason = str(payload.get("reason", "")).strip()
-    if not reason:
-        raise HTTPException(422, "El motivo es obligatorio")
-    target.is_active = is_active
-    db.add(ModerationAction(admin_id=user.id, target_type="USER", target_id=target.id,
-                            action="REACTIVATE" if is_active else "SUSPEND", reason=reason))
-    notify(db, target.id, "Estado de cuenta actualizado",
-           "Tu cuenta fue " + ("reactivada" if is_active else "suspendida") + ".", "ACCOUNT")
-    audit(db, user.id, "UPDATE_ACCOUNT_STATUS", "USER", str(target.id),
-          f"{'ACTIVE' if is_active else 'SUSPENDED'}: {reason}")
+
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(422, "Debes indicar al menos un cambio")
+
+    new_email = target.email
+    if payload.email is not None:
+        new_email = payload.email.strip().lower()
+        if not new_email:
+            raise HTTPException(422, "El correo es obligatorio")
+        duplicate = db.scalar(select(User).where(
+            func.lower(User.email) == new_email,
+            User.id != target.id,
+        ))
+        if duplicate:
+            raise HTTPException(409, "El correo ya está registrado")
+
+    new_name = target.full_name
+    if payload.full_name is not None:
+        new_name = payload.full_name.strip()
+        if not new_name:
+            raise HTTPException(422, "El nombre es obligatorio")
+
+    new_role = payload.role or target.role
+    new_is_active = target.is_active if payload.is_active is None else payload.is_active
+    role_changed = new_role != target.role
+    status_changed = new_is_active != target.is_active
+    if user.id == target.id and (role_changed or status_changed):
+        raise HTTPException(403, "No puedes cambiar tu propio rol o estado")
+
+    if role_changed or status_changed:
+        reason = (payload.reason or "").strip()
+        if not reason:
+            raise HTTPException(422, "El motivo es obligatorio para cambiar rol o estado")
+    else:
+        reason = (payload.reason or "").strip()
+
+    if target.role == "ADMIN" and (new_role != "ADMIN" or not new_is_active):
+        other_active_admins = db.scalar(select(func.count()).select_from(User).where(
+            User.role == "ADMIN",
+            User.is_active.is_(True),
+            User.id != target.id,
+        )) or 0
+        if other_active_admins == 0:
+            raise HTTPException(409, "No puedes desactivar o cambiar el rol del último administrador")
+
+    previous_email = target.email
+    previous_name = target.full_name
+    previous_role = target.role
+    previous_is_active = target.is_active
+    target.email = new_email
+    target.full_name = new_name
+    target.role = new_role
+    target.is_active = new_is_active
+
+    if new_role == "STUDENT" and not db.scalar(
+        select(Student).where(Student.user_id == target.id)
+    ):
+        db.add(Student(user_id=target.id))
+    elif new_role == "COMPANY" and not db.scalar(
+        select(Company).where(Company.user_id == target.id)
+    ):
+        db.add(Company(
+            user_id=target.id,
+            legal_name=new_name,
+            commercial_name=new_name,
+            ruc=f"PENDING-{target.id}",
+            sector="Por definir",
+        ))
+
+    if status_changed:
+        active_refresh_tokens = db.scalars(select(RefreshToken).where(
+            RefreshToken.user_id == target.id,
+            RefreshToken.revoked.is_(False),
+        ))
+        for token in active_refresh_tokens:
+            token.revoked = True
+        db.add(ModerationAction(
+            admin_id=user.id,
+            target_type="USER",
+            target_id=target.id,
+            action="REACTIVATE" if new_is_active else "SUSPEND",
+            reason=reason,
+        ))
+        notify(db, target.id, "Estado de cuenta actualizado",
+               "Tu cuenta fue " + ("reactivada" if new_is_active else "suspendida") + ".", "ACCOUNT")
+
+    audit(db, user.id, "UPDATE_USER", "USER", str(target.id),
+          f"email: {previous_email} -> {new_email}; nombre: {previous_name} -> {new_name}; "
+          f"rol: {previous_role} -> {new_role}; activo: {previous_is_active} -> {new_is_active}; "
+          f"motivo: {reason or 'edición de perfil'}")
     db.commit()
-    return {"id": target.id, "is_active": target.is_active}
+    return {
+        "id": target.id,
+        "email": target.email,
+        "full_name": target.full_name,
+        "role": target.role,
+        "is_active": target.is_active,
+    }
 
 
 @app.get("/api/admin/audit")
