@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import axios from 'axios'
+import api from './api'
 import {
   StudentDashboard, CompanyDashboard, AdminDashboard,
   StudentLayout, CompanyLayout, AdminLayout,
@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 
 type Role = 'STUDENT' | 'COMPANY' | 'ADMIN'
-type Auth = { accessToken: string; role: Role; name: string } | null
+type Auth = { accessToken: string; refreshToken?: string; role: Role; name: string } | null
 
 function showSystemToast(message: string, type: 'success' | 'error' = 'success') {
   window.dispatchEvent(new CustomEvent('talentmatch-toast', { detail: { message, type } }))
@@ -44,28 +44,6 @@ type Opportunity = {
   id: number; title: string; description: string; opportunity_type: string;
   modality: string; location: string | null; vacancies: number; required_skills: string | null
 }
-
-const configuredApiUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, '')
-const apiBaseUrl = configuredApiUrl?.includes('talentmatch-api.onrender.com')
-  ? `${window.location.origin}/api`
-  : configuredApiUrl
-    ? `${configuredApiUrl}/api`
-    : '/api'
-
-const api = axios.create({ baseURL: apiBaseUrl })
-
-api.interceptors.request.use((config) => {
-  const raw = localStorage.getItem('talentmatch_auth')
-  if (raw) {
-    try {
-      const auth = JSON.parse(raw) as { accessToken?: string }
-      if (auth?.accessToken) config.headers.Authorization = `Bearer ${auth.accessToken}`
-    } catch {
-      localStorage.removeItem('talentmatch_auth')
-    }
-  }
-  return config
-})
 
 function readAuth(): Auth {
   const value = localStorage.getItem('talentmatch_auth')
@@ -187,7 +165,8 @@ function AuthPage({ auth }: { auth: Auth }) {
         : { email: data.get('email'), password: data.get('password') }
       const response = await api.post(`/auth/${mode}`, payload)
       localStorage.setItem('talentmatch_auth', JSON.stringify({
-        accessToken: response.data.access_token, role: response.data.role,
+        accessToken: response.data.access_token, refreshToken: response.data.refresh_token,
+        role: response.data.role,
         name: mode === 'register' ? String(data.get('name')) : String(data.get('email')).split('@')[0],
       }))
       window.location.href = '/dashboard'
@@ -903,6 +882,12 @@ export default function App() {
     const saved = localStorage.getItem('talentmatch_theme')
     const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    const expireAuth = () => {
+      setAuth(null)
+      window.location.href = '/auth?mode=login'
+    }
+    window.addEventListener('talentmatch-session-expired', expireAuth)
+    return () => window.removeEventListener('talentmatch-session-expired', expireAuth)
   }, [])
   function logout() { localStorage.removeItem('talentmatch_auth'); setAuth(null); window.location.href = '/' }
   return (

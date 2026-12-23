@@ -9,32 +9,10 @@ import { useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import type { CSSProperties, ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import axios from 'axios'
+import api from './api'
 
 type Role = 'STUDENT' | 'COMPANY' | 'ADMIN'
 type Auth = { accessToken: string; role: Role; name: string }
-
-const configuredApiUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, '')
-const apiBaseUrl = configuredApiUrl?.includes('talentmatch-api.onrender.com')
-  ? `${window.location.origin}/api`
-  : configuredApiUrl
-    ? `${configuredApiUrl}/api`
-    : '/api'
-
-const api = axios.create({ baseURL: apiBaseUrl })
-
-api.interceptors.request.use((config) => {
-  const raw = localStorage.getItem('talentmatch_auth')
-  if (raw) {
-    try {
-      const auth = JSON.parse(raw) as Auth
-      if (auth.accessToken) config.headers.Authorization = `Bearer ${auth.accessToken}`
-    } catch {
-      localStorage.removeItem('talentmatch_auth')
-    }
-  }
-  return config
-})
 
 function RoleTheme() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
